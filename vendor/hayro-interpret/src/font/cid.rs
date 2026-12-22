@@ -424,7 +424,7 @@ impl Type0Font {
                 };
                 if let Some(character) = glyph.to_u32().checked_sub(COMPOSITE_GLYPH_BASE).and_then(char::from_u32)
                     && let Some(name) = glyph_names::get_reverse(character)
-                    && let Some(path) = composed_outline(name, italic, |part| {
+                    && let Some(path) = composed_outline(name, italic, None, |part, _| {
                         c.glyph_index_by_name(part).map(|g| c.outline_glyph(g))
                     })
                 {
@@ -447,6 +447,18 @@ impl Type0Font {
         }
 
         path
+    }
+
+    /// PdfCraft patch (111): [`Self::outline_glyph`] fitted to the grid at `ppem` (see
+    /// `font::hint`), or `None` when it isn't hinted. A substitute OpenType font, which may be
+    /// stretched to the document's widths, is drawn unhinted.
+    pub(crate) fn hinted_outline_glyph(&self, glyph: GlyphId, ppem: f32) -> Option<BezPath> {
+        match &self.font_type {
+            FontType::OpenType(_) if self.fallback => None,
+            FontType::OpenType(t) => t.hinted_outline_glyph(glyph, ppem),
+            FontType::Cff(c) => c.hinted_outline_glyph(glyph, ppem),
+            FontType::Type1(t) => t.hinted_outline_glyph(glyph, ppem),
+        }
     }
 
     pub(crate) fn font_data(&self) -> Option<crate::font::FontData> {
@@ -923,7 +935,18 @@ fn single(subtable: &SingleSubst<'_>, glyph: GlyphId) -> Option<GlyphId> {
         }
         SingleSubst::Format2(s) => {
             let index = s.coverage().ok()?.get(glyph)?;
-            let id = s.substitute_glyph_ids().get(usize::from(index))?.get();
+            let id = s.substitute_glyph_ids().get(usize::try_from(index).ok()?)?.get();
+            Some(GlyphId::from(id))
+        }
+        // Formats 3 and 4 are 1 and 2 with 24-bit glyph ids, the delta added modulo 2^24.
+        SingleSubst::Format3(s) => {
+            s.coverage().ok()?.get(glyph)?;
+            let delta = i32::from(s.delta_glyph_id());
+            Some(GlyphId::new(glyph.to_u32().wrapping_add_signed(delta) & 0x00ff_ffff))
+        }
+        SingleSubst::Format4(s) => {
+            let index = s.coverage().ok()?.get(glyph)?;
+            let id = s.substitute_glyph_ids().get(usize::try_from(index).ok()?)?.get();
             Some(GlyphId::from(id))
         }
     }

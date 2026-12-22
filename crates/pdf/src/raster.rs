@@ -60,11 +60,25 @@ pub struct Options {
     /// with the number of shapes that meet (see there), so it is no guarantee that a junction is
     /// invisible.
     pub hard_edges: bool,
+    /// Fit upright text to the pixel grid, vertically, at the size it is drawn, as text engines
+    /// draw text on screen, so small text is sharp. It applies at screen sizes only, up to 2
+    /// device pixels per page unit, and to text of 4 to 64 pixels per em. Glyphs keep their places
+    /// along the line. Off, outlines are drawn as they are.
+    pub hint_text: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { scale: [1.0, 1.0], size: None, offset: [0.0, 0.0], background: [0; 4], color_replacement: None, max_coverage: None, hard_edges: false }
+        Self {
+            scale: [1.0, 1.0],
+            size: None,
+            offset: [0.0, 0.0],
+            background: [0; 4],
+            color_replacement: None,
+            max_coverage: None,
+            hard_edges: false,
+            hint_text: false,
+        }
     }
 }
 
@@ -199,6 +213,7 @@ fn render_scaled_into<'a>(
         color_replacement: options.color_replacement,
         max_coverage: options.max_coverage,
         hard_edges: options.hard_edges,
+        hint_text: options.hint_text,
         output_pixel: output_pixel as f32,
         x_scale: options.scale[0],
         y_scale: options.scale[1],

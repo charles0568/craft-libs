@@ -26,7 +26,7 @@
       "path": "Cargo.toml",
       "source_sha256": "cdb6fc309585747b98c029d2e2d48f31bc06595871aa3cce041786e5f78f61bf",
       "source_git_blob": "8141e63df329caeebd66392643848cdbdae5fb4e",
-      "sha256": "fada6f6980bb507802ebb15a743e233af5ace27ec04cd1fa2226d62df219676b"
+      "sha256": "4fca1d76fcb194748a52b175157d3c8a62af172e1014c927eff9be566df1b195"
     },
     {
       "path": "Cargo.toml.orig",
@@ -212,13 +212,13 @@
       "path": "src/font/blob.rs",
       "source_sha256": "30a9dadf498829ee03eb1ddc6deaeb09a06ee42415f288d46f4a67640582c575",
       "source_git_blob": "6eabc26b9bc30bdc51f0b5fdd5e4b556d7583ec5",
-      "sha256": "831e96f92127faa7225d5cde341e9308ddf0f440b6a20280c14bbc712bc4f72e"
+      "sha256": "ef67d9d693f1c9adc53cc51ef4b0618d0e3bdf4686977b19deb73f070fc3e4dd"
     },
     {
       "path": "src/font/cid.rs",
       "source_sha256": "c1dbe7fe5b7f7092d97b84063008df54aebf87db4ba1fdb3a179fab9fe6674b8",
       "source_git_blob": "b99dcbc116ca1169df3a229eafd05ee5b9204626",
-      "sha256": "3372d95f42e597871777e88f952680c265f2d585faeb84ec537d9b41533a53a4"
+      "sha256": "55b1e0bec994e3f3646a148ec602efc0e24276b586d656b177f9c995cd105284"
     },
     {
       "path": "src/font/generated/glyph_names.rs",
@@ -287,34 +287,40 @@
       "sha256": "cc845d34c445e32d7fb63b113dd52c6f95be88c86331ebb25ded3d90bb50316f"
     },
     {
+      "path": "src/font/hint.rs",
+      "source_sha256": null,
+      "source_git_blob": null,
+      "sha256": "c445f05853b8b2a6c9aff577d6b9a5ae6be3931c8da63e2ed7d4fc4bde5a579f"
+    },
+    {
       "path": "src/font/mod.rs",
       "source_sha256": "7e6411927d91205ca76c6b59f9d737cd1104d066f8cfcc0a87f481016ef30313",
       "source_git_blob": "7c8c8d086d59139df791cdb6952506473ec4b5a7",
-      "sha256": "7ff9d35a07a9ef66dc310ab66d54345d2b09c64a30c5d976c03e30f1a688474c"
+      "sha256": "d5fac3b1c19363cffe76d3eca3dca06ae42a98c7e94a8a118a860da2ad67e92b"
     },
     {
       "path": "src/font/outline.rs",
       "source_sha256": "2462d9ae4008c620afb47103bfa55362e75d84a28cb418240439b147de4ada8c",
       "source_git_blob": "558d886cad5b9f79c6c1422f604c517a5f98ce0d",
-      "sha256": "a15235fb600d8bf6496405c125ea03f9196e7428e439ef7e01303eef14efa000"
+      "sha256": "012b9aa1a203e86eef31fcc7145469257041ec3759bf96ab89ec45e6f41f5af5"
     },
     {
       "path": "src/font/standard_font.rs",
       "source_sha256": "af3c51592c086671cb127745d4351d1380ef1212aee325099f1e933607995d7d",
       "source_git_blob": "139454a0b21eb992e9e52bf73c85e965c0f86cda",
-      "sha256": "64b90090211e3b7cc70c6de52b233d7d6e269e6d10a2ebc0a490ce46dbff8b14"
+      "sha256": "1ce95ec41ec983001ca038a48fcace5eea2f4cc39cf4b3105e3ad6f395ec8dbd"
     },
     {
       "path": "src/font/true_type.rs",
       "source_sha256": "278fed0cddcc43cc7d616200dcefb45720db9d560f54e41a82c281c3163b411d",
       "source_git_blob": "b36266985942b4d7e2970f9edf7329c4edbcfa11",
-      "sha256": "8ba289682e9835fb9b6b7983eb1192c7eaa80e6467eed64b90d387682bee9776"
+      "sha256": "683d56a40463c164fddffcdb2314d51b429b89e06cc456a73f6304000c2f96ef"
     },
     {
       "path": "src/font/type1.rs",
       "source_sha256": "431b1fe86ca51bd993e81084a64c3e8ed8b90a67385a30eb4ffedfdd98c6f96b",
       "source_git_blob": "02f76bfb8095041e3d54df014190047de46be4c5",
-      "sha256": "5df2d753500f0e52ee33c05ab1027185a7f2d8a56227dd58cb1a3da7a253fc85"
+      "sha256": "087ca8bccdfe58b581c238395450141dc2ea6bb6b150f7a09f5ac54600fe455d"
     },
     {
       "path": "src/font/type3.rs",
