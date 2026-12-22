@@ -36,11 +36,24 @@ pub struct Options {
     /// omitted while preserving what already fitted, and `Diagnostics::content_truncated` is set
     /// alongside `InterpreterWarning::ContentTruncated`. `None` keeps up to `2^31` values.
     pub max_coverage: Option<usize>,
+    /// Fit upright text to the pixel grid, vertically, at the size it is drawn, as text engines
+    /// draw text on screen, so small text is sharp. It applies at screen sizes only, up to 2
+    /// device pixels per page unit, and to text of 4 to 64 pixels per em. Glyphs keep their places
+    /// along the line. Off, outlines are drawn as they are.
+    pub hint_text: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { scale: [1.0, 1.0], size: None, offset: [0.0, 0.0], background: [0; 4], color_replacement: None, max_coverage: None }
+        Self {
+            scale: [1.0, 1.0],
+            size: None,
+            offset: [0.0, 0.0],
+            background: [0; 4],
+            color_replacement: None,
+            max_coverage: None,
+            hint_text: false,
+        }
     }
 }
 
@@ -149,6 +162,7 @@ pub fn render_into<'a>(
     let rs = hayro::RenderSettings {
         color_replacement: options.color_replacement,
         max_coverage: options.max_coverage,
+        hint_text: options.hint_text,
         x_scale: options.scale[0],
         y_scale: options.scale[1],
         width: Some(width as u16),

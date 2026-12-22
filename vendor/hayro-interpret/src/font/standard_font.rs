@@ -368,6 +368,18 @@ impl StandardFontBlob {
         }
     }
 
+    /// PdfCraft patch (111): [`Self::outline_glyph`] fitted to the grid at `ppem` (see
+    /// `font::hint`), or `None` when it isn't hinted. `.notdef` is drawn empty, unhinted.
+    pub(crate) fn hinted_outline_glyph(&self, glyph: GlyphId, ppem: f32) -> Option<BezPath> {
+        if glyph == GlyphId::NOTDEF {
+            return None;
+        }
+        match self {
+            Self::Cff(blob) => blob.hinted_outline_glyph(glyph, ppem),
+            Self::Otf(blob, _) => blob.hinted_outline_glyph(glyph, ppem),
+        }
+    }
+
     pub(crate) fn outline_glyph(&self, glyph: GlyphId) -> BezPath {
         // Standard fonts have empty outlines for these, but in Liberation Sans
         // they are a .notdef rectangle.
@@ -480,19 +492,54 @@ impl StandardKind {
     /// moved along the slant; an ogonek hangs from the letter's right edge; a comma below is
     /// the font's comma, smaller, under the baseline.
     fn composite_outline(&self, glyph: GlyphId) -> Option<BezPath> {
-        let code = u8::try_from(glyph.to_u32().checked_sub(COMPOSITE_GLYPH_BASE)?).ok()?;
-        composed_outline(self.code_to_ps_name(code)?, self.base_font.is_italic(), |name| {
+        let name = self.composite_name(glyph)?;
+        composed_outline(name, self.base_font.is_italic(), None, |part, _| {
             self.base_font_blob
-                .name_to_glyph(name)
+                .name_to_glyph(part)
                 .map(|g| self.base_font_blob.outline_glyph(g))
         })
+    }
+
+    /// The name of `glyph` when it is an accented letter the stand-in lacks and is built from
+    /// two of its glyphs; `None` for a glyph of the stand-in. PdfCraft patch (111): split from
+    /// [`Self::composite_outline`], so hinting can ask without building the letter.
+    fn composite_name(&self, glyph: GlyphId) -> Option<&str> {
+        let code = u8::try_from(glyph.to_u32().checked_sub(COMPOSITE_GLYPH_BASE)?).ok()?;
+        self.code_to_ps_name(code)
     }
 
     pub(crate) fn outline_glyph(&self, glyph: GlyphId) -> BezPath {
         let composite = self.composite_outline(glyph);
         let is_composite = composite.is_some();
         let path = composite.unwrap_or_else(|| self.base_font_blob.outline_glyph(glyph));
+        self.fitted_to_width(glyph, path, is_composite)
+    }
 
+    /// PdfCraft patch (111): [`Self::outline_glyph`] fitted to the grid at `ppem` (see
+    /// `font::hint`), or `None` when it isn't hinted. An accented letter the stand-in lacks is
+    /// built from its hinted parts, so it matches its base letter drawn beside it; the width
+    /// fitting below only scales across the line, so it applies to a hinted outline as it is.
+    pub(crate) fn hinted_outline_glyph(&self, glyph: GlyphId, ppem: f32) -> Option<BezPath> {
+        let (path, is_composite) = if let Some(name) = self.composite_name(glyph) {
+            // A part drawn at `scale` is fitted at the size it is drawn, so a comma below, drawn
+            // smaller, is fitted at its own size rather than shrunk off the grid.
+            let part = |part: &str, scale: f64| {
+                let part = self.base_font_blob.name_to_glyph(part)?;
+                self.base_font_blob
+                    .hinted_outline_glyph(part, (f64::from(ppem) * scale) as f32)
+            };
+            let italic = self.base_font.is_italic();
+            (composed_outline(name, italic, Some(ppem), part)?, true)
+        } else {
+            (self.base_font_blob.hinted_outline_glyph(glyph, ppem)?, false)
+        };
+        Some(self.fitted_to_width(glyph, path, is_composite))
+    }
+
+    /// `path`, the outline of `glyph`, stretched across the line to the width the document or
+    /// the standard metrics give it. PdfCraft patch (111): split from [`Self::outline_glyph`],
+    /// which this was the rest of, so hinted outlines are fitted to the same width.
+    fn fitted_to_width(&self, glyph: GlyphId, path: BezPath, is_composite: bool) -> BezPath {
         // If the font is not embedded, we might need to stretch it so that
         // it matches the metrics of the actual underlying font blob.
 
@@ -596,15 +643,29 @@ pub(super) fn composite_id(key: u32, name: &str, glyph: impl Fn(&str) -> Option<
 }
 
 /// Draw a missing accented letter from outlines in the same substitute.
-pub(super) fn composed_outline(name: &str, italic: bool, outline: impl Fn(&str) -> Option<BezPath>) -> Option<BezPath> {
+///
+/// PdfCraft patch (111): `outline` is asked for each part with the scale the part is drawn at (a
+/// comma below is drawn smaller). `ppem`, when the parts are fitted to the grid at the size they
+/// are drawn, moves the mark by whole pixels up or down so it stays fitted too.
+pub(super) fn composed_outline(
+    name: &str,
+    italic: bool,
+    ppem: Option<f32>,
+    outline: impl Fn(&str, f64) -> Option<BezPath>,
+) -> Option<BezPath> {
     let (base, accent, place) = accented_parts(name)?;
-    let mut path = outline(base)?;
-    let mut accent = outline(accent)?;
+    let accent_scale = if place == Place::CommaBelow {
+        COMMA_BELOW_SCALE
+    } else {
+        1.0
+    };
+    let mut path = outline(base, 1.0)?;
+    let mut accent = outline(accent, accent_scale)?;
     if path.elements().is_empty() || accent.elements().is_empty() {
         return Some(path);
     }
-    if place == Place::CommaBelow {
-        accent = Affine::scale(COMMA_BELOW_SCALE) * accent;
+    if accent_scale != 1.0 {
+        accent = Affine::scale(accent_scale) * accent;
     }
     let (b, a) = (path.bounding_box(), accent.bounding_box());
     let (dx, dy) = match place {
@@ -622,7 +683,7 @@ pub(super) fn composed_outline(name: &str, italic: bool, outline: impl Fn(&str) 
         }
         Place::Ogonek => (b.x1 - a.x1, 0.0),
         Place::Above => {
-            let x_top = outline("x")
+            let x_top = outline("x", 1.0)
                 .filter(|x| !x.elements().is_empty())
                 .map_or(b.y1, |x| x.bounding_box().y1);
             // Overshoot of round lowercase letters (o, g, s) over x is not a taller letter.
@@ -642,6 +703,13 @@ pub(super) fn composed_outline(name: &str, italic: bool, outline: impl Fn(&str) 
     if !(dx.is_finite() && dy.is_finite()) {
         return Some(path);
     }
+    let dy = match ppem {
+        Some(ppem) => {
+            let pixel = f64::from(crate::font::UNITS_PER_EM / ppem);
+            (dy / pixel).round() * pixel
+        }
+        None => dy,
+    };
     path.extend(Affine::translate((dx, dy)) * accent);
     Some(path)
 }
